@@ -11,6 +11,8 @@ class CachedWeatherProvider implements WeatherProvider
 
     private const int STALE_MULTIPLIER = 2;
 
+    private const int REFRESH_LOCK_SECONDS = 10;
+
     public function __construct(
         private readonly WeatherProvider $provider,
         private readonly Repository $cache,
@@ -32,6 +34,7 @@ class CachedWeatherProvider implements WeatherProvider
             $key,
             [$this->seconds, $this->seconds * self::STALE_MULTIPLIER],
             fn () => $this->provider->forecast($latitude, $longitude),
+            lock: ['seconds' => self::REFRESH_LOCK_SECONDS],
         );
     }
 }
