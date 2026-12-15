@@ -10,12 +10,12 @@
                 <span class="text-[15px] font-semibold">{{ $placeName }}</span>
                 <span class="text-sm text-muted">{{ $current->observedAt->format('D j M · H:i') }}</span>
             </p>
-            <p class="mt-3 font-display text-[144px] leading-[0.9] font-light tracking-[-7px]">{{ round($current->temperature) }}°</p>
+            <p class="mt-3 font-display text-[144px] leading-[0.9] font-light tracking-[-7px]">{{ $this->degrees($current->temperature) }}</p>
             <p class="font-display text-[26px] font-medium tracking-tight">{{ $current->description }}</p>
             <p class="text-[15px] text-muted">
-                Feels like {{ round($current->feelsLike) }}°
+                Feels like {{ $this->degrees($current->feelsLike) }}
                 @if ($today)
-                    · High {{ round($today->high) }}° · Low {{ round($today->low) }}°
+                    · High {{ $this->degrees($today->high) }} · Low {{ $this->degrees($today->low) }}
                 @endif
             </p>
         </div>

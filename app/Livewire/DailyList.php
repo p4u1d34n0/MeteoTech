@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Livewire\Concerns\WithChosenLocation;
+use App\Livewire\Concerns\WithTemperatureUnit;
 use App\Weather\Data\DailyForecast;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
@@ -10,6 +11,7 @@ use Livewire\Component;
 class DailyList extends Component
 {
     use WithChosenLocation;
+    use WithTemperatureUnit;
 
     private const float RANGE_PADDING = 1.0;
 

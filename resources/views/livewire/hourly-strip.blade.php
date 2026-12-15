@@ -11,7 +11,7 @@
                 ])>
                     <span class="text-[13px] font-medium">{{ $now ? 'Now' : $hour->time->format('H:i') }}</span>
                     <x-weather-icon :condition="$hour->condition" :is-day="$hour->isDay" :tinted="! $now" @class(['size-[26px]', 'text-white' => $now]) />
-                    <span class="font-display text-xl font-bold">{{ round($hour->temperature) }}°</span>
+                    <span class="font-display text-xl font-bold">{{ $this->degrees($hour->temperature) }}</span>
                     @if ($hour->chanceOfRain !== null)
                         <span @class(['text-xs font-semibold', 'text-indigo-100' => $now, 'text-brand' => ! $now])>{{ $hour->chanceOfRain }}%</span>
                     @endif

@@ -8,7 +8,7 @@
             unit="km/h"
             :detail="CompassPoint::fromDegrees($current->windDirection)->label().', gusts '.round($current->windGusts)"
         />
-        <x-stat-tile label="Humidity" :value="$current->humidity.'%'" :detail="'Dew point '.round($current->dewPoint).'°'" />
+        <x-stat-tile label="Humidity" :value="$current->humidity.'%'" :detail="'Dew point '.$this->degrees($current->dewPoint)" />
         @if ($today)
             <x-stat-tile label="Sunset" :value="$today->sunset->format('H:i')" :detail="'Sunrise '.$today->sunrise->format('H:i')" />
         @endif

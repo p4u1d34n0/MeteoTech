@@ -8,6 +8,7 @@
             </span>
         </a>
         <livewire:location-search />
+        <livewire:unit-toggle />
     </header>
 
     <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
