@@ -4,6 +4,7 @@ namespace Tests\Feature\Weather;
 
 use App\Weather\Condition;
 use App\Weather\OpenMeteoProvider;
+use App\Weather\PressureTrend;
 use App\Weather\WeatherUnavailable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -48,49 +49,103 @@ class OpenMeteoProviderTest extends TestCase
 
         $current = $this->provider()->forecast(51.50853, -0.12574)->current;
 
-        $this->assertSame('2026-12-15 13:15', $current->observedAt->format('Y-m-d H:i'));
+        $this->assertSame('2026-12-15 18:15', $current->observedAt->format('Y-m-d H:i'));
         $this->assertSame('Europe/London', $current->observedAt->tzName);
-        $this->assertSame(Condition::Cloudy, $current->condition);
-        $this->assertSame(13.6, $current->temperature);
-        $this->assertSame(11.4, $current->feelsLike);
-        $this->assertSame(83, $current->humidity);
-        $this->assertSame(17.3, $current->windSpeed);
+        $this->assertSame(Condition::Drizzle, $current->condition);
+        $this->assertSame('Drizzle', $current->description);
+        $this->assertFalse($current->isDay);
+        $this->assertSame(12.7, $current->temperature);
+        $this->assertSame(10.5, $current->feelsLike);
+        $this->assertSame(91, $current->humidity);
+        $this->assertSame(11.3, $current->dewPoint);
+        $this->assertSame(1017.0, $current->pressure);
+        $this->assertSame(PressureTrend::Steady, $current->pressureTrend);
+        $this->assertSame(18.0, $current->windSpeed);
+        $this->assertSame(220, $current->windDirection);
+        $this->assertSame(38.9, $current->windGusts);
     }
 
-    public function test_forecast_maps_seven_days(): void
+    public function test_forecast_maps_twelve_hours(): void
+    {
+        Http::fake(['api.open-meteo.com/*' => Http::response($this->fixture('open-meteo/forecast-london'))]);
+
+        $hours = $this->provider()->forecast(51.50853, -0.12574)->hours;
+
+        $this->assertCount(12, $hours);
+        $this->assertSame('2026-12-15 19:00', $hours[1]->time->format('Y-m-d H:i'));
+        $this->assertSame(Condition::Drizzle, $hours[1]->condition);
+        $this->assertFalse($hours[1]->isDay);
+        $this->assertSame(12.6, $hours[1]->temperature);
+        $this->assertSame(24, $hours[1]->chanceOfRain);
+    }
+
+    public function test_forecast_maps_ten_days(): void
     {
         Http::fake(['api.open-meteo.com/*' => Http::response($this->fixture('open-meteo/forecast-london'))]);
 
         $days = $this->provider()->forecast(51.50853, -0.12574)->days;
 
-        $this->assertCount(7, $days);
+        $this->assertCount(10, $days);
         $this->assertSame('2026-12-16', $days[1]->date->toDateString());
         $this->assertSame(Condition::Rain, $days[1]->condition);
-        $this->assertSame(12.5, $days[1]->high);
-        $this->assertSame(6.4, $days[1]->low);
-        $this->assertSame(82, $days[1]->chanceOfRain);
+        $this->assertSame(12.7, $days[1]->high);
+        $this->assertSame(6.3, $days[1]->low);
+        $this->assertSame(92, $days[1]->chanceOfRain);
+        $this->assertSame('08:00', $days[1]->sunrise->format('H:i'));
+        $this->assertSame('15:51', $days[1]->sunset->format('H:i'));
+    }
+
+    public function test_pressure_trend_compares_now_with_three_hours_ahead(): void
+    {
+        $forecast = $this->fixture('open-meteo/forecast-london');
+        $forecast['hourly']['surface_pressure'][3] = $forecast['current']['surface_pressure'] - 2;
+        Http::fake(['api.open-meteo.com/*' => Http::response($forecast)]);
+
+        $this->assertSame(PressureTrend::Falling, $this->provider()->forecast(51.5, -0.12)->current->pressureTrend);
     }
 
     #[DataProvider('weatherCodes')]
-    public function test_weather_codes_map_to_conditions(int $code, Condition $expected): void
+    public function test_weather_codes_map_to_conditions_and_descriptions(int $code, Condition $condition, string $description): void
     {
         Http::fake(['api.open-meteo.com/*' => Http::response($this->forecastWithCode($code))]);
 
-        $this->assertSame($expected, $this->provider()->forecast(51.5, -0.12)->current->condition);
+        $current = $this->provider()->forecast(51.5, -0.12)->current;
+
+        $this->assertSame($condition, $current->condition);
+        $this->assertSame($description, $current->description);
     }
 
     public static function weatherCodes(): array
     {
         return [
-            [0, Condition::Clear],
-            [1, Condition::PartlyCloudy], [2, Condition::PartlyCloudy],
-            [3, Condition::Cloudy],
-            [45, Condition::Fog], [48, Condition::Fog],
-            [51, Condition::Drizzle], [53, Condition::Drizzle], [55, Condition::Drizzle], [56, Condition::Drizzle], [57, Condition::Drizzle],
-            [61, Condition::Rain], [63, Condition::Rain], [65, Condition::Rain], [66, Condition::Rain], [67, Condition::Rain],
-            [80, Condition::Rain], [81, Condition::Rain], [82, Condition::Rain],
-            [71, Condition::Snow], [73, Condition::Snow], [75, Condition::Snow], [77, Condition::Snow], [85, Condition::Snow], [86, Condition::Snow],
-            [95, Condition::Thunderstorm], [96, Condition::Thunderstorm], [99, Condition::Thunderstorm],
+            [0, Condition::Clear, 'Clear'],
+            [1, Condition::Clear, 'Mainly clear'],
+            [2, Condition::PartlyCloudy, 'Partly cloudy'],
+            [3, Condition::Cloudy, 'Overcast'],
+            [45, Condition::Fog, 'Fog'],
+            [48, Condition::Fog, 'Fog'],
+            [51, Condition::Drizzle, 'Light drizzle'],
+            [53, Condition::Drizzle, 'Drizzle'],
+            [55, Condition::Drizzle, 'Heavy drizzle'],
+            [56, Condition::Drizzle, 'Freezing drizzle'],
+            [57, Condition::Drizzle, 'Freezing drizzle'],
+            [61, Condition::Rain, 'Light rain'],
+            [63, Condition::Rain, 'Rain'],
+            [65, Condition::Rain, 'Heavy rain'],
+            [66, Condition::Rain, 'Freezing rain'],
+            [67, Condition::Rain, 'Freezing rain'],
+            [71, Condition::Snow, 'Light snow'],
+            [73, Condition::Snow, 'Snow'],
+            [75, Condition::Snow, 'Heavy snow'],
+            [77, Condition::Snow, 'Snow grains'],
+            [80, Condition::Rain, 'Light showers'],
+            [81, Condition::Rain, 'Showers'],
+            [82, Condition::Rain, 'Heavy showers'],
+            [85, Condition::Snow, 'Light snow showers'],
+            [86, Condition::Snow, 'Heavy snow showers'],
+            [95, Condition::Thunderstorm, 'Thunderstorm'],
+            [96, Condition::Thunderstorm, 'Thunderstorm with hail'],
+            [99, Condition::Thunderstorm, 'Thunderstorm with hail'],
         ];
     }
 

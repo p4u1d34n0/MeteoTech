@@ -13,5 +13,7 @@ final readonly class DailyForecast
         public float $high,
         public float $low,
         public ?int $chanceOfRain,
+        public CarbonImmutable $sunrise,
+        public CarbonImmutable $sunset,
     ) {}
 }

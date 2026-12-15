@@ -7,7 +7,9 @@ use App\Weather\Condition;
 use App\Weather\Data\CurrentWeather;
 use App\Weather\Data\DailyForecast;
 use App\Weather\Data\Forecast;
+use App\Weather\Data\HourlyForecast;
 use App\Weather\Data\Location;
+use App\Weather\PressureTrend;
 use App\Weather\WeatherProvider;
 use App\Weather\WeatherUnavailable;
 use Carbon\CarbonImmutable;
@@ -135,22 +137,42 @@ class CachedWeatherProviderTest extends TestCase
 
     private function forecast(float $temperature = 13.6): Forecast
     {
+        $at = fn (string $time) => CarbonImmutable::parse($time, 'Europe/London');
+
         return new Forecast(
             current: new CurrentWeather(
-                observedAt: CarbonImmutable::parse('2026-12-15 13:15', 'Europe/London'),
+                observedAt: $at('2026-12-15 13:15'),
                 condition: Condition::Cloudy,
+                description: 'Overcast',
+                isDay: true,
                 temperature: $temperature,
                 feelsLike: 11.4,
                 humidity: 83,
+                dewPoint: 10.1,
+                pressure: 1004.0,
+                pressureTrend: PressureTrend::Falling,
                 windSpeed: 17.3,
+                windDirection: 220,
+                windGusts: 32.0,
             ),
+            hours: [
+                new HourlyForecast(
+                    time: $at('2026-12-15 14:00'),
+                    condition: Condition::Rain,
+                    isDay: true,
+                    temperature: 13.0,
+                    chanceOfRain: 60,
+                ),
+            ],
             days: [
                 new DailyForecast(
-                    date: CarbonImmutable::parse('2026-12-16', 'Europe/London'),
+                    date: $at('2026-12-16'),
                     condition: Condition::Rain,
                     high: 12.5,
                     low: 6.4,
                     chanceOfRain: 82,
+                    sunrise: $at('2026-12-16 08:00'),
+                    sunset: $at('2026-12-16 15:51'),
                 ),
             ],
         );
