@@ -8,11 +8,14 @@ use App\Weather\Data\Forecast;
 use App\Weather\Data\HourlyForecast;
 use App\Weather\Data\Location;
 use Carbon\CarbonImmutable;
+use Carbon\Exceptions\InvalidFormatException;
+use ErrorException;
 use Illuminate\Container\Attributes\Config;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use TypeError;
 
 class OpenMeteoProvider implements WeatherProvider
 {
@@ -65,13 +68,13 @@ class OpenMeteoProvider implements WeatherProvider
             'language' => 'en',
         ]);
 
-        return array_map(fn (array $place) => new Location(
+        return $this->mapped(fn () => array_map(fn (array $place) => new Location(
             name: $place['name'],
             region: $place['admin1'] ?? null,
             country: $place['country'] ?? null,
             latitude: $place['latitude'],
             longitude: $place['longitude'],
-        ), $response['results'] ?? []);
+        ), $response['results'] ?? []));
     }
 
     public function forecast(float $latitude, float $longitude): Forecast
@@ -87,6 +90,11 @@ class OpenMeteoProvider implements WeatherProvider
             'forecast_hours' => max($this->forecastHours, PressureTrend::HOURS_AHEAD + 1),
         ]);
 
+        return $this->mapped(fn () => $this->toForecast($response));
+    }
+
+    private function toForecast(array $response): Forecast
+    {
         $timezone = $response['timezone'];
         $current = $response['current'];
         $hourly = $response['hourly'];
@@ -130,6 +138,15 @@ class OpenMeteoProvider implements WeatherProvider
                 sunset: CarbonImmutable::parse($daily['sunset'][$day], $timezone),
             ), array_keys($daily['time'])),
         );
+    }
+
+    private function mapped(callable $map): mixed
+    {
+        try {
+            return $map();
+        } catch (ErrorException|TypeError|InvalidFormatException $e) {
+            throw new WeatherUnavailable('Open-Meteo returned data in an unexpected shape.', previous: $e);
+        }
     }
 
     private function get(string $url, array $query): array

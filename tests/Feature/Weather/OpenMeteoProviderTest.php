@@ -209,6 +209,43 @@ class OpenMeteoProviderTest extends TestCase
         $this->assertThrows(fn () => $this->provider()->forecast(51.5, -0.12), WeatherUnavailable::class);
     }
 
+    #[DataProvider('brokenForecasts')]
+    public function test_a_forecast_in_an_unexpected_shape_throws_weather_unavailable(callable $break): void
+    {
+        $forecast = $this->fixture('open-meteo/forecast-london');
+        $break($forecast);
+        Http::fake(['api.open-meteo.com/*' => Http::response($forecast)]);
+
+        $this->assertThrows(fn () => $this->provider()->forecast(51.5, -0.12), WeatherUnavailable::class);
+    }
+
+    public static function brokenForecasts(): array
+    {
+        return [
+            'current conditions missing' => [function (array &$forecast) {
+                unset($forecast['current']);
+            }],
+            'temperature is null' => [function (array &$forecast) {
+                $forecast['current']['temperature_2m'] = null;
+            }],
+            'fewer hours than asked for' => [function (array &$forecast) {
+                $forecast['hourly']['time'] = array_slice($forecast['hourly']['time'], 0, 2);
+            }],
+            'a day with an unreadable date' => [function (array &$forecast) {
+                $forecast['daily']['time'][0] = 'not a date';
+            }],
+        ];
+    }
+
+    public function test_a_search_result_in_an_unexpected_shape_throws_weather_unavailable(): void
+    {
+        $search = $this->fixture('open-meteo/search-london');
+        unset($search['results'][0]['latitude']);
+        Http::fake(['geocoding-api.open-meteo.com/*' => Http::response($search)]);
+
+        $this->assertThrows(fn () => $this->provider()->search('London'), WeatherUnavailable::class);
+    }
+
     private function provider(): OpenMeteoProvider
     {
         return $this->app->make(OpenMeteoProvider::class);

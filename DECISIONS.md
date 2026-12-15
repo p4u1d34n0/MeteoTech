@@ -33,6 +33,13 @@ A record of the choices made while planning and building this weather app: the o
 
 Where a decision changed, this records the original thought, what changed our mind, the change, and why. Newest first.
 
+### A reply in the wrong shape shows the friendly card
+
+- **Original thought:** HTTP errors, timeouts and empty bodies were the ways Open-Meteo could fail, so only those became `WeatherUnavailable`.
+- **Realisation:** an independent review pointed out that a reply can arrive fine but in the wrong shape: a missing field, a `null` temperature, fewer hours than asked for, an unreadable date. Each threw a PHP error, so the page showed a 500 instead of the friendly card.
+- **Change:** the adapter maps replies inside one guard that turns those errors into `WeatherUnavailable`, with a test for each broken shape.
+- **Why:** the page only has to handle one error type, whatever went wrong upstream.
+
 ### Settings got explicit limits
 
 - **Original thought:** moving the result count, forecast days and forecast hours from constants into config (decision 9) was a like-for-like change.
