@@ -1,12 +1,10 @@
 <?php
 
-use App\Weather\Condition;
 use App\Weather\Data\CurrentWeather;
 use App\Weather\Data\DailyForecast;
 use App\Weather\Data\Forecast;
 use App\Weather\Data\HourlyForecast;
 use App\Weather\Data\Location;
-use App\Weather\PressureTrend;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
 
@@ -145,8 +143,6 @@ return [
         CurrentWeather::class,
         DailyForecast::class,
         HourlyForecast::class,
-        Condition::class,
-        PressureTrend::class,
         CarbonImmutable::class,
     ],
 

@@ -29,6 +29,13 @@ Where a decision changed, this records the original thought, what changed our mi
 - **Change:** the adapter fetches at least 4 hours and shows the configured number. The three settings are checked when the weather service is built: any value below 1 fails fast with a message naming the `.env` variable. Clamping was considered and rejected for settings, because it would silently hide a typo. Clamping is kept for visitor input.
 - **Why:** a mistake in settings should be loud and fixed once, at setup. Coverage shows which lines ran, not which inputs were tried, so the guarantees had to become explicit.
 
+### Enums left the cache allow-list
+
+- **Original thought:** every class stored in the cache had to be on Laravel's unserialize allow-list, including the `Condition` and `PressureTrend` enums.
+- **Realisation:** a re-check removed each entry in turn to see the file-cache test fail. Removing the enums didn't fail it. PHP's `unserialize` allow-list doesn't apply to enums at all: they can't carry the magic methods that make unsafe unserialize dangerous, so PHP always lets them through.
+- **Change:** `Condition` and `PressureTrend` were removed from `serializable_classes`. The list now holds only our five data classes and Carbon.
+- **Why:** the entries did nothing but suggested protection that wasn't there. The list now says exactly what it protects, and the test still fails if a data class is missing.
+
 ### Unknown weather codes no longer fail the page (decision 13, `35f7bb4`)
 
 - **Original thought:** an unknown WMO code should throw `WeatherUnavailable`, so the page shows a friendly error instead of crashing.
