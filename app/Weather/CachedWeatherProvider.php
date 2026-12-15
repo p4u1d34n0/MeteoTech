@@ -7,7 +7,7 @@ use Illuminate\Cache\Repository;
 
 class CachedWeatherProvider implements WeatherProvider
 {
-    private const int COORDINATE_DECIMALS = 4;
+    private const int COORDINATE_DECIMALS = 2;
 
     private const int STALE_MULTIPLIER = 2;
 
@@ -28,7 +28,9 @@ class CachedWeatherProvider implements WeatherProvider
 
     public function forecast(float $latitude, float $longitude): Forecast
     {
-        $key = 'weather:forecast:'.round($latitude, self::COORDINATE_DECIMALS).','.round($longitude, self::COORDINATE_DECIMALS);
+        $latitude = round($latitude, self::COORDINATE_DECIMALS);
+        $longitude = round($longitude, self::COORDINATE_DECIMALS);
+        $key = "weather:forecast:{$latitude},{$longitude}";
 
         return $this->cache->flexible(
             $key,

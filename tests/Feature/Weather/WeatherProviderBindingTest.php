@@ -4,6 +4,7 @@ namespace Tests\Feature\Weather;
 
 use App\Weather\TooManySearches;
 use App\Weather\WeatherProvider;
+use App\Weather\WeatherUnavailable;
 use Illuminate\Support\Facades\Http;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -68,6 +69,22 @@ class WeatherProviderBindingTest extends TestCase
         $weather->search('London 11');
     }
 
+    public function test_looping_over_places_is_limited_but_revisiting_one_is_not(): void
+    {
+        config(['weather.forecasts_per_minute' => 3]);
+        $weather = $this->app->make(WeatherProvider::class);
+
+        foreach (range(1, 10) as $visit) {
+            $weather->forecast(51.5, -0.12);
+        }
+        $weather->forecast(48.85, 2.35);
+        $weather->forecast(40.71, -74.01);
+
+        $this->expectException(WeatherUnavailable::class);
+
+        $weather->forecast(35.69, 139.69);
+    }
+
     public function test_fake_provider_can_be_chosen_and_makes_no_http_calls(): void
     {
         config(['weather.provider' => 'fake']);
@@ -96,6 +113,7 @@ class WeatherProviderBindingTest extends TestCase
             ['weather.forecast_days', 'WEATHER_FORECAST_DAYS'],
             ['weather.forecast_hours', 'WEATHER_FORECAST_HOURS'],
             ['weather.searches_per_minute', 'WEATHER_SEARCHES_PER_MINUTE'],
+            ['weather.forecasts_per_minute', 'WEATHER_FORECASTS_PER_MINUTE'],
         ];
     }
 

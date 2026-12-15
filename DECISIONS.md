@@ -33,6 +33,13 @@ A record of the choices made while planning and building this weather app: the o
 
 Where a decision changed, this records the original thought, what changed our mind, the change, and why. Newest first.
 
+### Forecasts are rate limited too, and cached per kilometre
+
+- **Original thought:** only search grows with visitors, because forecasts are cached per place (decision 15). So only search needed a limit, and forecasts were cached by coordinates rounded to 4 decimals (about 11 m).
+- **Realisation:** the coordinates come from the URL. A script looping over places would miss the cache every time and use up the shared API allowance, with no limit in the way.
+- **Change:** forecasts are cached per 2 decimals (about 1 km), and the forecast fetched is for those rounded coordinates, so the cache entry matches its key. Forecasts that miss the cache now have their own limit, 30 a minute per visitor (`WEATHER_FORECASTS_PER_MINUTE`), separate from searches. Over the limit, the page shows the friendly card.
+- **Why:** it closes the loophole without touching normal use: one visitor rarely needs more than a few new places a minute, and weather doesn't change across a kilometre.
+
 ### Weather failures are logged
 
 - **Original thought:** decision 10 promised that failures would be logged with `report()`.

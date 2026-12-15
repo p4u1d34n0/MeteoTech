@@ -81,7 +81,9 @@ Everything is set in `.env`. The defaults work as they are.
 | `WEATHER_FORECAST_DAYS` | `10` | Days in the forecast (Open-Meteo allows up to 16) |
 | `WEATHER_FORECAST_HOURS` | `12` | Hours in the hourly strip |
 | `WEATHER_SEARCHES_PER_MINUTE` | `10` | Searches one visitor (by IP) may send to the weather service each minute. Searches answered from the cache don't count. |
+| `WEATHER_FORECASTS_PER_MINUTE` | `30` | Forecasts for new places one visitor (by IP) may fetch from the weather service each minute. Forecasts answered from the cache don't count. |
 | `WEATHER_CACHE_SECONDS` | `300` | How long a forecast stays fresh before it is refreshed in the background |
+| `WEATHER_POLL_SECONDS` | `60` | How often the page checks for new weather |
 | `OPEN_METEO_SEARCH_URL` | Open-Meteo geocoding API | Location search endpoint |
 | `OPEN_METEO_FORECAST_URL` | Open-Meteo forecast API | Forecast endpoint |
 

@@ -16,6 +16,7 @@ class AppServiceProvider extends ServiceProvider
         'WEATHER_FORECAST_DAYS' => 'weather.forecast_days',
         'WEATHER_FORECAST_HOURS' => 'weather.forecast_hours',
         'WEATHER_SEARCHES_PER_MINUTE' => 'weather.searches_per_minute',
+        'WEATHER_FORECASTS_PER_MINUTE' => 'weather.forecasts_per_minute',
     ];
 
     public function register(): void
@@ -29,6 +30,7 @@ class AppServiceProvider extends ServiceProvider
                     limiter: $app->make(RateLimiter::class),
                     visitor: $app->make('request')->ip() ?? 'unknown',
                     searchesPerMinute: config('weather.searches_per_minute'),
+                    forecastsPerMinute: config('weather.forecasts_per_minute'),
                 ),
                 cache: $app->make('cache.store'),
                 seconds: config('weather.cache_seconds'),

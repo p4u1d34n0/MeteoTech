@@ -44,6 +44,14 @@ class CachedWeatherProviderTest extends TestCase
         $this->cached()->search('  london ');
     }
 
+    public function test_places_within_about_a_kilometre_share_one_forecast(): void
+    {
+        $this->provider->shouldReceive('forecast')->once()->with(51.51, -0.13)->andReturn($this->forecast());
+
+        $this->cached()->forecast(51.50853, -0.12574);
+        $this->cached()->forecast(51.5096, -0.1311);
+    }
+
     public function test_different_coordinates_are_cached_separately(): void
     {
         $this->provider->shouldReceive('forecast')->once()->with(51.5, -0.12)->andReturn($this->forecast());
