@@ -7,6 +7,7 @@ use App\Weather\Condition;
 use App\Weather\FakeWeatherProvider;
 use App\Weather\WeatherProvider;
 use App\Weather\WeatherUnavailable;
+use Carbon\CarbonImmutable;
 use Livewire\Livewire;
 use Mockery;
 use Mockery\MockInterface;
@@ -35,6 +36,14 @@ class CurrentConditionsTest extends TestCase
             ->assertSee('Light rain')
             ->assertSee('Feels like 4°')
             ->assertSee('High 8° · Low 3°');
+    }
+
+    public function test_the_time_shown_is_when_the_reading_was_updated(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-15 20:45'));
+        $this->expectForecastFor(51.50853, -0.12574);
+
+        Livewire::test(CurrentConditions::class)->assertSee('Tue 15 Dec · Updated 20:45');
     }
 
     public function test_a_place_in_the_url_is_shown(): void

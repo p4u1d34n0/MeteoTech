@@ -8,7 +8,7 @@
         <div class="relative flex flex-1 flex-col gap-2.5">
             <p class="flex flex-wrap items-baseline gap-2.5">
                 <span class="text-[15px] font-semibold">{{ $placeName }}</span>
-                <span class="text-sm text-muted">{{ $current->observedAt->format('D j M · H:i') }}</span>
+                <span class="text-sm text-muted">{{ $current->observedAt->format('D j M') }} · Updated {{ $current->observedAt->format('H:i') }}</span>
             </p>
             <p class="mt-3 font-display text-[112px] leading-[0.9] font-light tracking-[-5px] sm:text-[144px] sm:tracking-[-7px]">{{ $this->degrees($current->temperature) }}</p>
             <p class="font-display text-[26px] font-medium tracking-tight">{{ $current->description }}</p>
