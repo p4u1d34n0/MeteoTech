@@ -1,5 +1,11 @@
 <?php
 
+use App\Weather\Condition;
+use App\Weather\Data\CurrentWeather;
+use App\Weather\Data\DailyForecast;
+use App\Weather\Data\Forecast;
+use App\Weather\Data\Location;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
 
 return [
@@ -131,6 +137,13 @@ return [
     |
     */
 
-    'serializable_classes' => false,
+    'serializable_classes' => [
+        Location::class,
+        Forecast::class,
+        CurrentWeather::class,
+        DailyForecast::class,
+        Condition::class,
+        CarbonImmutable::class,
+    ],
 
 ];
