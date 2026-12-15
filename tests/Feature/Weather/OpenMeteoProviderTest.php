@@ -103,31 +103,39 @@ class OpenMeteoProviderTest extends TestCase
         $this->provider()->forecast(51.5, -0.12);
     }
 
-    public function test_server_error_throws_weather_unavailable(): void
+    #[DataProvider('httpErrors')]
+    public function test_http_errors_throw_weather_unavailable(int $status): void
     {
-        Http::fake(['api.open-meteo.com/*' => Http::response(status: 500)]);
+        Http::fake(['*' => Http::response(['error' => true, 'reason' => 'Something went wrong'], $status)]);
 
-        $this->expectException(WeatherUnavailable::class);
+        $this->assertThrows(fn () => $this->provider()->search('London'), WeatherUnavailable::class);
+        $this->assertThrows(fn () => $this->provider()->forecast(51.5, -0.12), WeatherUnavailable::class);
+    }
 
-        $this->provider()->forecast(51.5, -0.12);
+    public static function httpErrors(): array
+    {
+        return [
+            'bad request' => [400],
+            'rate limited' => [429],
+            'server error' => [500],
+            'service unavailable' => [503],
+        ];
     }
 
     public function test_empty_response_throws_weather_unavailable(): void
     {
-        Http::fake(['api.open-meteo.com/*' => Http::response('')]);
+        Http::fake(['*' => Http::response('')]);
 
-        $this->expectException(WeatherUnavailable::class);
-
-        $this->provider()->forecast(51.5, -0.12);
+        $this->assertThrows(fn () => $this->provider()->search('London'), WeatherUnavailable::class);
+        $this->assertThrows(fn () => $this->provider()->forecast(51.5, -0.12), WeatherUnavailable::class);
     }
 
     public function test_connection_failure_throws_weather_unavailable(): void
     {
-        Http::fake(['geocoding-api.open-meteo.com/*' => Http::failedConnection()]);
+        Http::fake(['*' => Http::failedConnection()]);
 
-        $this->expectException(WeatherUnavailable::class);
-
-        $this->provider()->search('London');
+        $this->assertThrows(fn () => $this->provider()->search('London'), WeatherUnavailable::class);
+        $this->assertThrows(fn () => $this->provider()->forecast(51.5, -0.12), WeatherUnavailable::class);
     }
 
     private function provider(): OpenMeteoProvider

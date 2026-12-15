@@ -65,7 +65,7 @@ class CachedWeatherProviderTest extends TestCase
         $this->cached()->forecast(51.5, -0.12);
     }
 
-    public function test_failures_are_not_cached(): void
+    public function test_failed_forecasts_are_not_cached(): void
     {
         $this->provider->shouldReceive('forecast')->twice()->andReturnUsing(
             fn () => throw new WeatherUnavailable,
@@ -78,6 +78,21 @@ class CachedWeatherProviderTest extends TestCase
         }
 
         $this->assertEquals($this->forecast(), $this->cached()->forecast(51.5, -0.12));
+    }
+
+    public function test_failed_searches_are_not_cached(): void
+    {
+        $this->provider->shouldReceive('search')->twice()->andReturnUsing(
+            fn () => throw new WeatherUnavailable,
+            fn () => [$this->location()],
+        );
+
+        try {
+            $this->cached()->search('London');
+        } catch (WeatherUnavailable) {
+        }
+
+        $this->assertEquals([$this->location()], $this->cached()->search('London'));
     }
 
     public function test_cached_objects_survive_the_file_cache(): void
