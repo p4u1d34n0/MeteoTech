@@ -8,6 +8,7 @@ use App\Weather\FakeWeatherProvider;
 use App\Weather\WeatherProvider;
 use App\Weather\WeatherUnavailable;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Exceptions;
 use Livewire\Livewire;
 use Mockery;
 use Mockery\MockInterface;
@@ -94,6 +95,16 @@ class CurrentConditionsTest extends TestCase
         Livewire::test(CurrentConditions::class)
             ->assertSee('London')
             ->assertSee("The weather isn't available right now.", escape: false);
+    }
+
+    public function test_a_failing_forecast_is_logged(): void
+    {
+        Exceptions::fake();
+        $this->provider->shouldReceive('forecast')->andThrow(new WeatherUnavailable('Open-Meteo request failed.'));
+
+        Livewire::test(CurrentConditions::class);
+
+        Exceptions::assertReported(fn (WeatherUnavailable $e) => $e->getMessage() === 'Open-Meteo request failed.');
     }
 
     public function test_the_icon_follows_the_condition_and_shows_a_moon_at_night(): void

@@ -6,6 +6,7 @@ use App\Livewire\LocationSearch;
 use App\Weather\Data\Location;
 use App\Weather\WeatherProvider;
 use App\Weather\WeatherUnavailable;
+use Illuminate\Support\Facades\Exceptions;
 use Livewire\Livewire;
 use Mockery;
 use Tests\TestCase;
@@ -91,6 +92,26 @@ class LocationSearchTest extends TestCase
         Livewire::test(LocationSearch::class)
             ->set('query', 'London')
             ->assertSee("Search isn't available right now. Please try again shortly.");
+    }
+
+    public function test_a_failing_search_is_logged_but_hitting_the_limit_is_not(): void
+    {
+        Exceptions::fake();
+        config(['weather.searches_per_minute' => 1]);
+
+        Livewire::test(LocationSearch::class)
+            ->set('query', 'Lon')
+            ->set('query', 'Tok');
+
+        Exceptions::assertNothingReported();
+
+        $this->app->instance(WeatherProvider::class, Mockery::mock(WeatherProvider::class, function ($provider) {
+            $provider->shouldReceive('search')->andThrow(new WeatherUnavailable('Open-Meteo request failed.'));
+        }));
+
+        Livewire::test(LocationSearch::class)->set('query', 'London');
+
+        Exceptions::assertReported(WeatherUnavailable::class);
     }
 
     public function test_no_matches_says_so(): void

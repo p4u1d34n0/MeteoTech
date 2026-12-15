@@ -68,7 +68,8 @@ class LocationSearch extends Component
             $this->searched = true;
         } catch (TooManySearches $refused) {
             $this->notice = "Too many searches. Try again in {$refused->retryAfterSeconds} seconds.";
-        } catch (WeatherUnavailable) {
+        } catch (WeatherUnavailable $e) {
+            report($e);
             $this->notice = "Search isn't available right now. Please try again shortly.";
         }
     }

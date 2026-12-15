@@ -40,7 +40,9 @@ trait WithChosenLocation
 
         try {
             return app(WeatherProvider::class)->forecast($latitude, $longitude);
-        } catch (WeatherUnavailable) {
+        } catch (WeatherUnavailable $e) {
+            report($e);
+
             return null;
         }
     }
