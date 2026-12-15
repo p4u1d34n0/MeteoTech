@@ -9,7 +9,7 @@ A record of the choices made while planning and building this weather app: the o
 | 3 | Runtime & installation | (a) native PHP via Homebrew · (b) Laravel Herd · (c) Laravel Sail (Docker) | **(c) Laravel Sail** | The goal is a hand-over: whoever picks up the repo must be able to install and run it without errors. Sail pins the PHP version and extensions in a container, so the only prerequisite is Docker. We develop on the same setup the reviewer will run, and Sail's built-in Xdebug gives test coverage. Sail is maintained by Laravel, so there's no custom Docker setup to review. Herd was ruled out as a personal preference. | Docker is required. First start downloads and builds an image, which is slower than native, and commands are prefixed with `sail`. Because `vendor/` isn't in the repo, the first install needs a one-off `docker run` to run `composer install`. |
 | 4 | Project scaffold & auth | (a) blank Laravel + Livewire · (b) Livewire starter kit (auth, settings, Flux UI) | **(a) blank Laravel + Livewire, no auth** | Weather data is already public, and the brief doesn't ask for users or auth, so auth would be overkill. The starter kit's login, registration and settings code serves nothing in the brief but would still need reviewing and defending. | No per-user features (e.g. saved locations). Adding them later means adding auth then. |
 | 5 | Admin backend | (a) admin panel now (e.g. Filament) · (b) settings in `config/weather.php` via `.env` | **(b) `.env` config now; Filament admin later** | The brief doesn't ask for an admin backend, so none is built unless it does. It's a small project with three settings (provider, cache time, poll interval). A config file handles them with no extra code. An admin panel would need auth, users and a database, which goes against decision #4. Filament becomes worth it once there's per-user data to manage. | Changing a setting means editing `.env` instead of using a UI. No runtime management. |
-| 6 | Provider design | Strict SOLID (separate interfaces for search and forecast; separate search and forecast Livewire components linked by an event) · Pragmatic SOLID | **Pragmatic SOLID:** one `WeatherProvider` interface, one adapter per provider, our own `Condition` enum, caching in a `CachedWeatherProvider` decorator, and one Livewire component | Apply SOLID where change is likely: the weather provider. The app depends on the interface (D). A new provider is a new class (O). Adapters are interchangeable (L). Adapters translate and the decorator caches (S). Caching is written once (DRY). The enum stops vendor codes leaking into the app. It's the same driver pattern Laravel uses for Cache and Mail. Two deliberate simplifications (YAGNI), so the code stays simple and readable: **(i)** search and forecast share one interface, because Open-Meteo does both and splitting would solve a problem we don't have; **(ii)** one component, because it's one screen and the logic sits behind the interface, so the component stays thin. | **(i)** A future provider without location search would force an interface split (a small refactor). **(ii)** Search and forecast UI can't be reused separately. |
+| 6 | Provider design | Strict SOLID (separate interfaces for search and forecast; separate search and forecast Livewire components linked by an event) · Pragmatic SOLID | **Pragmatic SOLID:** one `WeatherProvider` interface, one adapter per provider, our own `Condition` enum, caching in a `CachedWeatherProvider` decorator, and one Livewire component | Apply SOLID where change is likely: the weather provider. The app depends on the interface (D). A new provider is a new class (O). Adapters are interchangeable (L). Adapters translate and the decorator caches (S). Caching is written once (DRY). The enum stops vendor codes leaking into the app. It's the same driver pattern Laravel uses for Cache and Mail. Two deliberate simplifications (YAGNI), so the code stays simple and readable: **(i)** search and forecast share one interface, because Open-Meteo does both and splitting would solve a problem we don't have; **(ii)** one component, because it's one screen and the logic sits behind the interface, so the component stays thin. | **(i)** A future provider without location search would force an interface split (a small refactor). **(ii)** Search and forecast UI can't be reused separately. *Part (ii) was later superseded by decision 12; see Revisions.* |
 | 7 | Test framework | PHPUnit · Pest | **PHPUnit** | Already installed with Laravel, so there's no extra dependency. Widely understood. | More verbose syntax than Pest. |
 | 8 | Continuous integration | None · GitHub Actions running PHPUnit + Pint | **GitHub Actions: Pint (`--test`) + PHPUnit on every push and PR** | Proves on every commit that the code passes on a clean machine, which serves the hand-over goal. Reviewers see a green tick. One small workflow file. | CI runs PHP 8.5 directly instead of through Sail, so it doesn't test the Docker setup itself. The README is verified by a fresh-clone run-through instead. |
 | 9 | Where adapter settings live | Hard-coded values · named constants in the adapter · `config/weather.php` with `.env` overrides | **API URLs in `.env` (through `config/weather.php`); search result count (5), forecast days (7) and HTTP timeout (5s) as named constants in the adapter** | URLs are environment details, so they belong in `.env`. Laravel only reads `env()` inside config files, so the adapter gets them through `#[Config]` constructor injection. The numbers are named so they're not magic. With a single provider they don't change between environments, so adding config plumbing would be YAGNI. | Result count and forecast days are really app-wide choices, not Open-Meteo ones. **When a second adapter is added**, move them into `config/weather.php` with `.env` overrides and have every adapter read them, so they aren't duplicated per adapter (DRY). |
@@ -17,6 +17,80 @@ A record of the choices made while planning and building this weather app: the o
 | 11 | Cache stampede | Cache-expiry jitter · retry with exponential backoff · `Cache::lock` around every fetch · `Cache::flexible` (stale-while-revalidate) | **`Cache::flexible` for forecasts**: fresh for `WEATHER_CACHE_SECONDS`, then served stale for the same time again while **one** request refreshes it in the background, under a lock | When a popular forecast expired, every visitor polling that city would call Open-Meteo at once. `flexible` turns that into one locked background refresh, in about 2 lines. Jitter only spreads load, and retries multiply calls during a stampede, so neither addresses the problem and neither was built. Search stays on `remember()` because it isn't polled. | A cold start (nobody viewed the city within twice the cache time, then many arrive at once) still fetches once per request; a lock around the first fetch would fix it but is YAGNI at this scale. `flexible()` isn't on Laravel's cache interface, so the decorator depends on the concrete `Illuminate\Cache\Repository`. Data can be up to twice the cache time old. Under Sail's dev server the "background" refresh may still delay the request that triggers it; under PHP-FPM it runs after the response. The k6 test to measure it is planned after the page exists. |
 | 12 | Frontend structure | Ad-hoc Blade views · full atomic design (every element its own component) · **DRY-driven atomic design** | **DRY-driven atomic design**: tokens in the Tailwind `@theme`; atoms and molecules as stateless Blade components (`components/atoms`, `components/molecules`); organisms as Livewire components (state, events, polling); one layout template; one page | Gives the UI a clear, explainable structure, with one rule for what goes where: stateless markup is Blade, stateful behaviour is Livewire. **An atom or molecule is only extracted when it is used in two or more places or holds logic** (e.g. °C/°F conversion). Otherwise it stays inline in its organism, so the pattern never explodes into ceremony. | Fewer, larger organisms than a strict atomic breakdown; some reuse opportunities wait until a second use appears. |
 | 13 | Unknown weather codes | Throw `WeatherUnavailable` (the original choice) · fall back to `Cloudy` · `null` condition · a new `Condition::Unknown` | **`Condition::Unknown`** ("Unknown conditions", no weather icon) **plus a logged warning** naming the code | **This reverses the original "throw on an unknown code" choice.** When only the current conditions were read, failing was acceptable. The forecast now reads 23 codes per request (1 current, 12 hourly, 10 daily), so one unfamiliar code in any slot would blank the whole page. Falling back to `Cloudy` would invent weather that may be wrong. A `null` condition would force every consumer to handle null. `Unknown` is honest, and PHP's exhaustive `match` makes every consumer handle it. The warning tells us to add the code to the table. The WMO code table stays a private array in the Open-Meteo adapter: the codes are that adapter's input vocabulary, not our domain. | A slot with an unknown code shows no icon until the table is updated. If a WMO code's meaning ever changed, the label would be wrong silently, because tests use recorded responses; accepted, as WMO codes are an international standard. **If a second WMO-based provider is added**, promote the table to a shared `WmoCode` enum. |
+
+## Revisions
+
+Where a decision changed, this records the original thought, what changed our mind, the change, and why. Newest first.
+
+### Unknown weather codes no longer fail the page (decision 13, `35f7bb4`)
+
+- **Original thought:** an unknown WMO code should throw `WeatherUnavailable`, so the page shows a friendly error instead of crashing.
+- **Realisation:** that was safe while only the current conditions were read. Extending the forecast meant 23 codes per request (1 current, 12 hourly, 10 daily), so one unfamiliar code in any slot would blank the whole page.
+- **Change:** an unknown code becomes `Condition::Unknown` ("Unknown conditions", no weather icon) and logs a warning naming the code.
+- **Why:** a single odd slot shouldn't take the page down, and the warning tells us to add the code. Falling back to `Cloudy` was rejected because it invents weather.
+
+### Mainly clear shows a sun (`4a05116`)
+
+- **Original thought:** WMO codes 1 and 2 both mapped to `PartlyCloudy`.
+- **Realisation:** the design (v4) maps code 1, "Mainly clear", to the sun icon and code 2 to the cloud.
+- **Change:** code 1 now maps to `Clear`, with its own label "Mainly clear".
+- **Why:** to match the agreed design; the label still says it isn't fully clear.
+
+### One Livewire component became five organisms (decision 6 → decision 12)
+
+- **Original thought:** one Livewire component for the whole screen (decision 6), because it was one screen and the logic sat behind the interface.
+- **Realisation:** the brief asks for Tailwind and Livewire "for any components", and the agreed design splits the page into a top bar, current conditions, hourly, details and a 10-day list, sharing units and location through events.
+- **Change:** five Livewire organisms built with DRY-driven atomic design: atoms and molecules as stateless Blade components, extracted only when used twice or holding logic.
+- **Why:** it matches the design and the brief, and gives each component one job, without splitting for ceremony.
+
+### The refresh lock now expires (`db1d576`)
+
+- **Original thought:** `Cache::flexible` with its defaults was enough to stop the stampede.
+- **Realisation:** a re-review found that Laravel's default refresh lock never expires. A refresh killed mid-flight would leave the lock behind and stop background refreshes for that location.
+- **Change:** the lock expires after 10 seconds, longer than the adapter's 5-second timeout.
+- **Why:** an orphaned lock now clears itself.
+
+### Presentation left the Condition enum (`d04ecb2`)
+
+- **Original thought:** `Condition::icon()` returned an emoji for each condition.
+- **Realisation:** that put display logic in the domain, and the agreed design uses SVG icons with their own colours and no emoji.
+- **Change:** `icon()` was removed. Icons move to a Blade component with the page.
+- **Why:** the domain says what the weather is, not how it's drawn (single responsibility).
+
+### Sail ports are bound to localhost (`f0345eb`)
+
+- **Original thought:** Sail publishing ports 80 and 5173 to the local network was accepted as dev-only (decision 10).
+- **Realisation:** on shared wifi anyone nearby could open the dev app, and the fix is one line per port on every operating system.
+- **Change:** both ports bind to `127.0.0.1`.
+- **Why:** the risk was cheap to remove, so it was no longer worth accepting.
+
+### Jitter and backoff gave way to stale-while-revalidate (decision 11, `4062184`)
+
+- **Original thought:** stave off the cache stampede with a random timer and retries with exponential backoff.
+- **Realisation:** jitter only spreads load, and retries multiply upstream calls during a stampede. Neither stops many requests refreshing the same entry at once.
+- **Change:** forecasts use `Cache::flexible`: stale data is served while one request refreshes it under a lock. Jitter and backoff were not built.
+- **Why:** it addresses the actual cause in about two lines.
+
+### The HTTP-error tests now prove something (`7751ad9`)
+
+- **Original thought:** fake 400/429/500/503 responses with empty bodies and expect `WeatherUnavailable`.
+- **Realisation:** those tests still passed with `->throw()` deleted, because the empty-body check caught the responses instead. They weren't testing the error handling.
+- **Change:** the fake errors carry a realistic Open-Meteo error body. With `->throw()` removed, all four now fail.
+- **Why:** a test that can't fail proves nothing.
+
+### Adapter URLs moved into `.env` (decision 9, `b2afe71`)
+
+- **Original thought:** the Open-Meteo URLs were private constants in the adapter.
+- **Realisation:** URLs are environment details. They differ for a mock server, a proxy or a load test.
+- **Change:** they come from `.env` through `config/weather.php`, injected with `#[Config]`. The result count, forecast days and timeout stayed as named constants.
+- **Why:** environment settings belong in the environment. The numbers don't vary between environments, so config plumbing for them would be YAGNI until a second adapter arrives.
+
+### The cache decorator was adopted after all (decision 6)
+
+- **Original thought:** a `CachedWeatherProvider` decorator was an extra layer to skip, in the name of simplicity.
+- **Realisation:** once switching providers became a requirement, the alternative was copying caching into every adapter.
+- **Change:** caching lives in one decorator that wraps whichever provider is configured.
+- **Why:** caching is written once (DRY), and each class has one job.
 
 ## Constraints & context
 
