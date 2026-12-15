@@ -16,12 +16,6 @@ use Illuminate\Support\Facades\Log;
 
 class OpenMeteoProvider implements WeatherProvider
 {
-    private const int MAX_SEARCH_RESULTS = 5;
-
-    private const int FORECAST_DAYS = 10;
-
-    private const int FORECAST_HOURS = 12;
-
     private const int TIMEOUT_SECONDS = 5;
 
     private const array WEATHER_CODES = [
@@ -58,13 +52,16 @@ class OpenMeteoProvider implements WeatherProvider
     public function __construct(
         #[Config('weather.open_meteo.search_url')] private readonly string $searchUrl,
         #[Config('weather.open_meteo.forecast_url')] private readonly string $forecastUrl,
+        #[Config('weather.search_results')] private readonly int $searchResults,
+        #[Config('weather.forecast_days')] private readonly int $forecastDays,
+        #[Config('weather.forecast_hours')] private readonly int $forecastHours,
     ) {}
 
     public function search(string $query): array
     {
         $response = $this->get($this->searchUrl, [
             'name' => $query,
-            'count' => self::MAX_SEARCH_RESULTS,
+            'count' => $this->searchResults,
             'language' => 'en',
         ]);
 
@@ -86,8 +83,8 @@ class OpenMeteoProvider implements WeatherProvider
             'hourly' => 'temperature_2m,precipitation_probability,weather_code,is_day,surface_pressure',
             'daily' => 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset',
             'timezone' => 'auto',
-            'forecast_days' => self::FORECAST_DAYS,
-            'forecast_hours' => self::FORECAST_HOURS,
+            'forecast_days' => $this->forecastDays,
+            'forecast_hours' => $this->forecastHours,
         ]);
 
         $timezone = $response['timezone'];

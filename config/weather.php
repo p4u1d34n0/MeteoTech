@@ -15,6 +15,12 @@ return [
         'forecast_url' => env('OPEN_METEO_FORECAST_URL', 'https://api.open-meteo.com/v1/forecast'),
     ],
 
+    'search_results' => (int) env('WEATHER_SEARCH_RESULTS', 5),
+
+    'forecast_days' => (int) env('WEATHER_FORECAST_DAYS', 10),
+
+    'forecast_hours' => (int) env('WEATHER_FORECAST_HOURS', 12),
+
     'cache_seconds' => (int) env('WEATHER_CACHE_SECONDS', 300),
 
 ];
