@@ -56,13 +56,26 @@ class CachedWeatherProviderTest extends TestCase
         $this->cached()->forecast(48.85, 2.35);
     }
 
-    public function test_cached_forecast_expires_after_the_configured_time(): void
+    public function test_stale_forecast_is_served_while_it_refreshes(): void
     {
-        $this->provider->shouldReceive('forecast')->twice()->andReturn($this->forecast());
+        $this->withoutDefer();
+        $this->provider->shouldReceive('forecast')->twice()->andReturn($this->forecast(13.6), $this->forecast(9.0));
 
         $this->cached()->forecast(51.5, -0.12);
         $this->travel(self::CACHE_SECONDS + 1)->seconds();
+
+        $this->assertSame(13.6, $this->cached()->forecast(51.5, -0.12)->current->temperature);
+        $this->assertSame(9.0, $this->cached()->forecast(51.5, -0.12)->current->temperature);
+    }
+
+    public function test_forecast_is_fetched_again_once_too_stale(): void
+    {
+        $this->provider->shouldReceive('forecast')->twice()->andReturn($this->forecast(13.6), $this->forecast(9.0));
+
         $this->cached()->forecast(51.5, -0.12);
+        $this->travel(self::CACHE_SECONDS * 2 + 1)->seconds();
+
+        $this->assertSame(9.0, $this->cached()->forecast(51.5, -0.12)->current->temperature);
     }
 
     public function test_failed_forecasts_are_not_cached(): void
@@ -120,13 +133,13 @@ class CachedWeatherProviderTest extends TestCase
         return new Location('London', 'England', 'United Kingdom', 51.5, -0.12);
     }
 
-    private function forecast(): Forecast
+    private function forecast(float $temperature = 13.6): Forecast
     {
         return new Forecast(
             current: new CurrentWeather(
                 observedAt: CarbonImmutable::parse('2026-12-15 13:15', 'Europe/London'),
                 condition: Condition::Cloudy,
-                temperature: 13.6,
+                temperature: $temperature,
                 feelsLike: 11.4,
                 humidity: 83,
                 windSpeed: 17.3,

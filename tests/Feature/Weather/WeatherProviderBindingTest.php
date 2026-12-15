@@ -32,7 +32,7 @@ class WeatherProviderBindingTest extends TestCase
         $weather = $this->app->make(WeatherProvider::class);
 
         $weather->forecast(51.5, -0.12);
-        $this->travel(61)->seconds();
+        $this->travel(121)->seconds();
         $weather->forecast(51.5, -0.12);
 
         Http::assertSentCount(2);

@@ -4,7 +4,6 @@ namespace App\Providers;
 
 use App\Weather\CachedWeatherProvider;
 use App\Weather\WeatherProvider;
-use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
 
@@ -14,7 +13,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(WeatherProvider::class, fn ($app) => new CachedWeatherProvider(
             provider: $app->make($this->providerClass()),
-            cache: $app->make(Repository::class),
+            cache: $app->make('cache.store'),
             seconds: config('weather.cache_seconds'),
         ));
     }

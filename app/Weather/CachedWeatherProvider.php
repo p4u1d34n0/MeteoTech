@@ -3,11 +3,13 @@
 namespace App\Weather;
 
 use App\Weather\Data\Forecast;
-use Illuminate\Contracts\Cache\Repository;
+use Illuminate\Cache\Repository;
 
 class CachedWeatherProvider implements WeatherProvider
 {
     private const int COORDINATE_DECIMALS = 4;
+
+    private const int STALE_MULTIPLIER = 2;
 
     public function __construct(
         private readonly WeatherProvider $provider,
@@ -26,6 +28,10 @@ class CachedWeatherProvider implements WeatherProvider
     {
         $key = 'weather:forecast:'.round($latitude, self::COORDINATE_DECIMALS).','.round($longitude, self::COORDINATE_DECIMALS);
 
-        return $this->cache->remember($key, $this->seconds, fn () => $this->provider->forecast($latitude, $longitude));
+        return $this->cache->flexible(
+            $key,
+            [$this->seconds, $this->seconds * self::STALE_MULTIPLIER],
+            fn () => $this->provider->forecast($latitude, $longitude),
+        );
     }
 }
