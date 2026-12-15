@@ -26,18 +26,4 @@ enum Condition: string
             self::Thunderstorm => 'Thunderstorm',
         };
     }
-
-    public function icon(): string
-    {
-        return match ($this) {
-            self::Clear => '☀️',
-            self::PartlyCloudy => '⛅',
-            self::Cloudy => '☁️',
-            self::Fog => '🌫️',
-            self::Drizzle => '🌦️',
-            self::Rain => '🌧️',
-            self::Snow => '❄️',
-            self::Thunderstorm => '⛈️',
-        };
-    }
 }
