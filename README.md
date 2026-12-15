@@ -55,11 +55,19 @@ Open **http://localhost** in your browser.
 | Start the app | `./vendor/bin/sail up -d` |
 | Stop the app | `./vendor/bin/sail down` |
 | Run the tests | `./vendor/bin/sail artisan test` |
+| Run the browser tests (WebKit and Chromium, fake weather data) | `./vendor/bin/sail npm run build`, then `./vendor/bin/sail npx playwright test` |
 | Check code style | `./vendor/bin/sail pint --test` |
 | Rebuild the frontend on every change | `./vendor/bin/sail npm run dev` |
 | Watch the application log | `./vendor/bin/sail artisan pail` |
 
 Tip: `alias sail='./vendor/bin/sail'` lets you type `sail up -d` and so on.
+
+The browser tests need their browsers installed in the container once (again after the container is rebuilt):
+
+```bash
+./vendor/bin/sail exec laravel.test npx playwright install-deps chromium webkit
+./vendor/bin/sail npx playwright install chromium webkit
+```
 
 ## Configuration
 
