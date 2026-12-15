@@ -6,6 +6,13 @@ use Tests\TestCase;
 
 class HomePageTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['weather.provider' => 'fake']);
+    }
+
     public function test_home_page_shows_the_brand(): void
     {
         $this->withoutVite()->get('/')

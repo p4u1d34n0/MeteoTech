@@ -17,6 +17,12 @@ return [
         'forecast_url' => env('OPEN_METEO_FORECAST_URL', 'https://api.open-meteo.com/v1/forecast'),
     ],
 
+    'default_location' => [
+        'place' => 'London',
+        'latitude' => 51.50853,
+        'longitude' => -0.12574,
+    ],
+
     'search_results' => (int) env('WEATHER_SEARCH_RESULTS', 5),
 
     'forecast_days' => (int) env('WEATHER_FORECAST_DAYS', 10),

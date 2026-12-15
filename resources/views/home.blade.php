@@ -9,4 +9,6 @@
         </a>
         <livewire:location-search />
     </header>
+
+    <livewire:current-conditions />
 </x-layouts.app>
