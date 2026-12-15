@@ -8,6 +8,7 @@ use App\Weather\PressureTrend;
 use App\Weather\WeatherUnavailable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -149,13 +150,16 @@ class OpenMeteoProviderTest extends TestCase
         ];
     }
 
-    public function test_unknown_weather_code_throws_weather_unavailable(): void
+    public function test_unknown_weather_code_is_shown_as_unknown_and_logged(): void
     {
+        Log::spy();
         Http::fake(['api.open-meteo.com/*' => Http::response($this->forecastWithCode(42))]);
 
-        $this->expectException(WeatherUnavailable::class);
+        $current = $this->provider()->forecast(51.5, -0.12)->current;
 
-        $this->provider()->forecast(51.5, -0.12);
+        $this->assertSame(Condition::Unknown, $current->condition);
+        $this->assertSame('Unknown conditions', $current->description);
+        Log::shouldHaveReceived('warning')->once()->with('Unknown Open-Meteo weather code', ['code' => 42]);
     }
 
     #[DataProvider('httpErrors')]

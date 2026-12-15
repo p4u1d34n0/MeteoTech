@@ -12,6 +12,7 @@ use Illuminate\Container\Attributes\Config;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class OpenMeteoProvider implements WeatherProvider
 {
@@ -149,7 +150,12 @@ class OpenMeteoProvider implements WeatherProvider
      */
     private function weatherCode(int $code): array
     {
-        return self::WEATHER_CODES[$code]
-            ?? throw new WeatherUnavailable("Unknown Open-Meteo weather code: {$code}");
+        if (! isset(self::WEATHER_CODES[$code])) {
+            Log::warning('Unknown Open-Meteo weather code', ['code' => $code]);
+
+            return [Condition::Unknown, Condition::Unknown->label()];
+        }
+
+        return self::WEATHER_CODES[$code];
     }
 }

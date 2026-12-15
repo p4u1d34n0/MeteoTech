@@ -12,6 +12,7 @@ enum Condition: string
     case Rain = 'rain';
     case Snow = 'snow';
     case Thunderstorm = 'thunderstorm';
+    case Unknown = 'unknown';
 
     public function label(): string
     {
@@ -24,6 +25,7 @@ enum Condition: string
             self::Rain => 'Rain',
             self::Snow => 'Snow',
             self::Thunderstorm => 'Thunderstorm',
+            self::Unknown => 'Unknown conditions',
         };
     }
 }
