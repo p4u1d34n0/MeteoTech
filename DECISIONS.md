@@ -22,6 +22,13 @@ A record of the choices made while planning and building this weather app: the o
 
 Where a decision changed, this records the original thought, what changed our mind, the change, and why. Newest first.
 
+### Settings got explicit limits
+
+- **Original thought:** moving the result count, forecast days and forecast hours from constants into config (decision 9) was a like-for-like change.
+- **Realisation:** constants carried guarantees for free: always 12 hours, never 0. As settings they could be anything, and a re-review that probed bad values found two crashes in code with 100% line coverage. `WEATHER_FORECAST_HOURS=2` crashed the pressure trend, which reads 3 hours ahead, because one number meant both "hours to fetch" and "hours to show". A value of 0 (or a typo, which `(int)` turns into 0) crashed the fake provider, because PHP's `range(0, -1)` counts backwards to `[0, -1]`.
+- **Change:** the adapter fetches at least 4 hours and shows the configured number. The three settings are checked when the weather service is built: any value below 1 fails fast with a message naming the `.env` variable. Clamping was considered and rejected for settings, because it would silently hide a typo. Clamping is kept for visitor input.
+- **Why:** a mistake in settings should be loud and fixed once, at setup. Coverage shows which lines ran, not which inputs were tried, so the guarantees had to become explicit.
+
 ### Unknown weather codes no longer fail the page (decision 13, `35f7bb4`)
 
 - **Original thought:** an unknown WMO code should throw `WeatherUnavailable`, so the page shows a friendly error instead of crashing.
