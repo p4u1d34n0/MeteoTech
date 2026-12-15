@@ -1,0 +1,11 @@
+<x-layouts.app>
+    <header class="flex flex-wrap items-center gap-4">
+        <a href="/" class="flex shrink-0 items-center gap-2.5" aria-label="MeteoTech home">
+            <x-logo class="size-10" />
+            <span class="flex flex-col">
+                <span class="font-display text-2xl leading-tight font-bold tracking-tight">MeteoTech</span>
+                <span class="text-xs text-muted">Weather thru Technology</span>
+            </span>
+        </a>
+    </header>
+</x-layouts.app>
