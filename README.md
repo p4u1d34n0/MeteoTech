@@ -1,58 +1,90 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# MeteoTech
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**Weather thru Technology.** A Laravel 13 + Livewire weather app powered by [Open-Meteo](https://open-meteo.com), which needs no API key.
 
-## About Laravel
+[![CI](https://github.com/p4u1d34n0/MeteoTech/actions/workflows/ci.yml/badge.svg)](https://github.com/p4u1d34n0/MeteoTech/actions/workflows/ci.yml)
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+The reasoning behind every design choice, and what each one traded away, is in [DECISIONS.md](DECISIONS.md).
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Requirements
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+The app runs in Docker through [Laravel Sail](https://laravel.com/docs/sail), so you don't need PHP, Composer or Node on your machine.
 
-## Learning Laravel
+| Your system | You need |
+|---|---|
+| **macOS** | [Docker Desktop](https://www.docker.com/products/docker-desktop/) and Git |
+| **Linux** | [Docker Engine](https://docs.docker.com/engine/install/) with the Compose plugin, and Git. Your user must be able to run `docker` without `sudo` ([how](https://docs.docker.com/engine/install/linux-postinstall/)). |
+| **Windows** | [WSL2](https://learn.microsoft.com/windows/wsl/install) with Ubuntu, and [Docker Desktop](https://www.docker.com/products/docker-desktop/) with WSL integration turned on for Ubuntu (Settings → Resources → WSL integration). **Run every command below in the Ubuntu terminal, not PowerShell or CMD**, and clone into your Linux home folder (`~`), not `/mnt/c/`. |
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Docker must be running before you start.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Install
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Run these from a terminal (on Windows, the Ubuntu terminal):
 
 ```bash
-composer require laravel/boost --dev
+# 1. Get the code
+git clone https://github.com/p4u1d34n0/MeteoTech.git
+cd MeteoTech
 
-php artisan boost:install
+# 2. Create your environment file
+cp .env.example .env
+
+# 3. Install the PHP dependencies (one-off; this is what makes the `sail` command exist)
+docker run --rm \
+    -u "$(id -u):$(id -g)" \
+    -v "$(pwd):/app" \
+    -w /app \
+    composer:2 composer install --ignore-platform-reqs --no-interaction
+
+# 4. Start the app (the first run builds the image, which takes a few minutes)
+./vendor/bin/sail up -d
+
+# 5. Generate the app key, then install and build the frontend
+./vendor/bin/sail artisan key:generate
+./vendor/bin/sail npm ci
+./vendor/bin/sail npm run build
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Open **http://localhost** in your browser.
 
-## Contributing
+## Everyday use
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+| Task | Command |
+|---|---|
+| Start the app | `./vendor/bin/sail up -d` |
+| Stop the app | `./vendor/bin/sail down` |
+| Run the tests | `./vendor/bin/sail artisan test` |
+| Check code style | `./vendor/bin/sail pint --test` |
+| Rebuild the frontend on every change | `./vendor/bin/sail npm run dev` |
+| Watch the application log | `./vendor/bin/sail artisan pail` |
 
-## Code of Conduct
+Tip: `alias sail='./vendor/bin/sail'` lets you type `sail up -d` and so on.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Configuration
 
-## Security Vulnerabilities
+Everything is set in `.env`. The defaults work as they are.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+| Variable | Default | What it does |
+|---|---|---|
+| `APP_PORT` | `80` | The port the app is served on |
+| `WEATHER_PROVIDER` | `open-meteo` | Which weather adapter to use |
+| `WEATHER_CACHE_SECONDS` | `300` | How long a forecast stays fresh before it is refreshed in the background |
+| `OPEN_METEO_SEARCH_URL` | Open-Meteo geocoding API | Location search endpoint |
+| `OPEN_METEO_FORECAST_URL` | Open-Meteo forecast API | Forecast endpoint |
 
-## License
+`APP_DEBUG=true` is for local development only. Set it to `false` anywhere else.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Troubleshooting
+
+**Port 80 is already in use** (common on Windows with IIS, or on Linux with Apache or nginx). Add `APP_PORT=8080` to `.env`, run `./vendor/bin/sail up -d` again, and open **http://localhost:8080**.
+
+**`permission denied` from Docker on Linux.** Your user isn't in the `docker` group yet. Follow Docker's [post-install steps](https://docs.docker.com/engine/install/linux-postinstall/), then log out and back in.
+
+**`./vendor/bin/sail: No such file or directory`.** Step 3 hasn't run, or it failed. Run it again and check its output.
+
+**Windows: commands fail or files are very slow.** Make sure you are in the Ubuntu (WSL2) terminal and the project is in your Linux home folder, not under `/mnt/c/`.
+
+## Tests
+
+The test suite uses PHPUnit and never calls the real Open-Meteo API: recorded responses stand in for it. GitHub Actions runs Pint, a Composer security audit and the tests on every push.
