@@ -25,4 +25,6 @@ return [
 
     'cache_seconds' => (int) env('WEATHER_CACHE_SECONDS', 300),
 
+    'poll_seconds' => (int) env('WEATHER_POLL_SECONDS', 60),
+
 ];
