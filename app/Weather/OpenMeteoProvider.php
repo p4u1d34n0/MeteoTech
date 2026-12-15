@@ -84,7 +84,7 @@ class OpenMeteoProvider implements WeatherProvider
             'daily' => 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset',
             'timezone' => 'auto',
             'forecast_days' => $this->forecastDays,
-            'forecast_hours' => $this->forecastHours,
+            'forecast_hours' => max($this->forecastHours, PressureTrend::HOURS_AHEAD + 1),
         ]);
 
         $timezone = $response['timezone'];
@@ -119,7 +119,7 @@ class OpenMeteoProvider implements WeatherProvider
                 isDay: (bool) $hourly['is_day'][$hour],
                 temperature: $hourly['temperature_2m'][$hour],
                 chanceOfRain: $hourly['precipitation_probability'][$hour],
-            ), array_keys($hourly['time'])),
+            ), range(0, $this->forecastHours - 1)),
             days: array_map(fn (int $day) => new DailyForecast(
                 date: CarbonImmutable::parse($daily['time'][$day], $timezone),
                 condition: $this->weatherCode($daily['weather_code'][$day])[0],

@@ -96,6 +96,18 @@ class OpenMeteoProviderTest extends TestCase
         $this->assertSame('15:51', $days[1]->sunset->format('H:i'));
     }
 
+    public function test_fetches_enough_hours_for_the_pressure_trend_but_shows_the_configured_number(): void
+    {
+        config(['weather.forecast_hours' => 2]);
+        Http::fake(['api.open-meteo.com/*' => Http::response($this->fixture('open-meteo/forecast-london'))]);
+
+        $forecast = $this->provider()->forecast(51.5, -0.12);
+
+        $this->assertCount(2, $forecast->hours);
+        $this->assertSame(PressureTrend::Steady, $forecast->current->pressureTrend);
+        Http::assertSent(fn (Request $request) => $request['forecast_hours'] === 4);
+    }
+
     public function test_pressure_trend_compares_now_with_three_hours_ahead(): void
     {
         $forecast = $this->fixture('open-meteo/forecast-london');
