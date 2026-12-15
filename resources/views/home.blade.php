@@ -7,5 +7,6 @@
                 <span class="text-xs text-muted">Weather thru Technology</span>
             </span>
         </a>
+        <livewire:location-search />
     </header>
 </x-layouts.app>
