@@ -1,5 +1,6 @@
 <?php
 
+use App\Weather\FakeWeatherProvider;
 use App\Weather\OpenMeteoProvider;
 
 return [
@@ -8,6 +9,7 @@ return [
 
     'providers' => [
         'open-meteo' => OpenMeteoProvider::class,
+        'fake' => FakeWeatherProvider::class,
     ],
 
     'open_meteo' => [

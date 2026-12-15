@@ -38,6 +38,16 @@ class WeatherProviderBindingTest extends TestCase
         Http::assertSentCount(2);
     }
 
+    public function test_fake_provider_can_be_chosen_and_makes_no_http_calls(): void
+    {
+        config(['weather.provider' => 'fake']);
+
+        $forecast = $this->app->make(WeatherProvider::class)->forecast(51.5, -0.12);
+
+        $this->assertSame('Light rain', $forecast->current->description);
+        Http::assertNothingSent();
+    }
+
     public function test_unknown_provider_gives_a_clear_error(): void
     {
         config(['weather.provider' => 'openmeteo']);

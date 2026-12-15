@@ -68,7 +68,7 @@ Everything is set in `.env`. The defaults work as they are.
 | Variable | Default | What it does |
 |---|---|---|
 | `APP_PORT` | `80` | The port the app is served on |
-| `WEATHER_PROVIDER` | `open-meteo` | Which weather adapter to use |
+| `WEATHER_PROVIDER` | `open-meteo` | Which weather adapter to use: `open-meteo` for live data, or `fake` for fixed sample data that needs no internet |
 | `WEATHER_SEARCH_RESULTS` | `5` | How many places a search returns |
 | `WEATHER_FORECAST_DAYS` | `10` | Days in the forecast (Open-Meteo allows up to 16) |
 | `WEATHER_FORECAST_HOURS` | `12` | Hours in the hourly strip |
