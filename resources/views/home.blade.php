@@ -10,5 +10,8 @@
         <livewire:location-search />
     </header>
 
-    <livewire:current-conditions />
+    <div class="flex min-w-0 flex-col gap-6">
+        <livewire:current-conditions />
+        <livewire:hourly-strip />
+    </div>
 </x-layouts.app>
