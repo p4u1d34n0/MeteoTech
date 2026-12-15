@@ -13,4 +13,9 @@ abstract class TestCase extends BaseTestCase
 
         Http::preventStrayRequests();
     }
+
+    protected function fixture(string $name): array
+    {
+        return json_decode(file_get_contents(base_path("tests/Fixtures/{$name}.json")), true);
+    }
 }

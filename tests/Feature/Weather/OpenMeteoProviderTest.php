@@ -14,7 +14,7 @@ class OpenMeteoProviderTest extends TestCase
 {
     public function test_search_maps_results_to_locations(): void
     {
-        Http::fake(['geocoding-api.open-meteo.com/*' => Http::response($this->fixture('search-london'))]);
+        Http::fake(['geocoding-api.open-meteo.com/*' => Http::response($this->fixture('open-meteo/search-london'))]);
 
         $locations = $this->provider()->search('London');
 
@@ -26,7 +26,7 @@ class OpenMeteoProviderTest extends TestCase
 
     public function test_search_sends_the_query_to_the_configured_url(): void
     {
-        Http::fake(['geocoding-api.open-meteo.com/*' => Http::response($this->fixture('search-london'))]);
+        Http::fake(['geocoding-api.open-meteo.com/*' => Http::response($this->fixture('open-meteo/search-london'))]);
 
         $this->provider()->search('London');
 
@@ -37,14 +37,14 @@ class OpenMeteoProviderTest extends TestCase
 
     public function test_search_returns_an_empty_list_when_nothing_matches(): void
     {
-        Http::fake(['geocoding-api.open-meteo.com/*' => Http::response($this->fixture('search-no-results'))]);
+        Http::fake(['geocoding-api.open-meteo.com/*' => Http::response($this->fixture('open-meteo/search-no-results'))]);
 
         $this->assertSame([], $this->provider()->search('Xyzzyqwv'));
     }
 
     public function test_forecast_maps_current_weather_in_the_locations_timezone(): void
     {
-        Http::fake(['api.open-meteo.com/*' => Http::response($this->fixture('forecast-london'))]);
+        Http::fake(['api.open-meteo.com/*' => Http::response($this->fixture('open-meteo/forecast-london'))]);
 
         $current = $this->provider()->forecast(51.50853, -0.12574)->current;
 
@@ -59,7 +59,7 @@ class OpenMeteoProviderTest extends TestCase
 
     public function test_forecast_maps_seven_days(): void
     {
-        Http::fake(['api.open-meteo.com/*' => Http::response($this->fixture('forecast-london'))]);
+        Http::fake(['api.open-meteo.com/*' => Http::response($this->fixture('open-meteo/forecast-london'))]);
 
         $days = $this->provider()->forecast(51.50853, -0.12574)->days;
 
@@ -137,14 +137,9 @@ class OpenMeteoProviderTest extends TestCase
 
     private function forecastWithCode(int $code): array
     {
-        $forecast = $this->fixture('forecast-london');
+        $forecast = $this->fixture('open-meteo/forecast-london');
         $forecast['current']['weather_code'] = $code;
 
         return $forecast;
-    }
-
-    private function fixture(string $name): array
-    {
-        return json_decode(file_get_contents(base_path("tests/Fixtures/open-meteo/{$name}.json")), true);
     }
 }
