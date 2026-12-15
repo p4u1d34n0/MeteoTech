@@ -26,17 +26,21 @@
         @endif
 
         @if ($results)
-            <ul x-show="open" class="absolute inset-x-0 top-14 z-10 overflow-hidden rounded-3xl border border-line bg-surface py-2 shadow-card">
-                @foreach ($results as $index => $result)
-                    <li wire:key="result-{{ $index }}">
-                        <button type="button" wire:click="choose({{ $index }})" class="w-full px-4 py-2.5 text-left hover:bg-brand-soft focus:bg-brand-soft focus:outline-none">
-                            {{ $result['label'] }}
-                        </button>
-                    </li>
-                @endforeach
-            </ul>
+            <p class="sr-only">{{ trans_choice('{1} 1 place found|[2,*] :count places found', count($results)) }}</p>
         @elseif ($searched)
             <p x-show="open" class="mt-2 px-4 text-sm text-muted">No places found. Check the spelling, or try a nearby town.</p>
         @endif
     </div>
+
+    @if ($results)
+        <ul x-show="open" aria-label="Places" class="absolute inset-x-0 top-14 z-10 overflow-hidden rounded-3xl border border-line bg-surface py-2 shadow-card">
+            @foreach ($results as $index => $result)
+                <li wire:key="result-{{ $index }}">
+                    <button type="button" wire:click="choose({{ $index }})" class="w-full px-4 py-2.5 text-left hover:bg-brand-soft focus-visible:bg-brand-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand">
+                        {{ $result['label'] }}
+                    </button>
+                </li>
+            @endforeach
+        </ul>
+    @endif
 </div>

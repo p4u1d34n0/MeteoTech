@@ -3,7 +3,7 @@
         @php($current = $forecast->current)
         @php($today = $forecast->days[0] ?? null)
 
-        <x-weather-icon :condition="$current->condition" :is-day="$current->isDay" :tinted="false" class="pointer-events-none absolute -top-16 -right-12 size-[400px] text-ink opacity-[0.06] [stroke-width:0.9]" />
+        <x-weather-icon :condition="$current->condition" :is-day="$current->isDay" :tinted="false" decorative class="pointer-events-none absolute -top-16 -right-12 size-[400px] text-ink opacity-[0.06] [stroke-width:0.9]" />
 
         <div class="relative flex flex-1 flex-col gap-2.5">
             <p class="flex flex-wrap items-baseline gap-2.5">

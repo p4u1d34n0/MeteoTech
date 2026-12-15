@@ -46,8 +46,8 @@ class DailyListTest extends TestCase
         ]));
 
         Livewire::test(DailyList::class)
-            ->assertSeeHtml('>45%</span>')
-            ->assertDontSeeHtml('>0%</span>');
+            ->assertSeeHtml('>45%<span class="sr-only"> chance of rain</span>')
+            ->assertDontSeeHtml('>0%<span');
     }
 
     public function test_range_bars_are_scaled_across_all_days_with_padding(): void

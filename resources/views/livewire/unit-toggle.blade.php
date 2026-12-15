@@ -8,7 +8,7 @@
             @class([
                 'h-10 min-w-[52px] rounded-full font-semibold',
                 'bg-surface shadow-sm' => $pressed,
-                'text-muted hover:text-ink' => ! $pressed,
+                'text-slate-600 hover:text-ink' => ! $pressed,
             ])
         >°{{ $option->value }}</button>
     @endforeach

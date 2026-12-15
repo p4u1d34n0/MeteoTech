@@ -64,6 +64,15 @@ class HourlyStripTest extends TestCase
             ->assertDontSee('null%');
     }
 
+    public function test_keyboard_users_can_reach_and_scroll_the_strip_and_hear_rain_chances_in_full(): void
+    {
+        $this->provider->shouldReceive('forecast')->andReturn($this->fakeForecast());
+
+        Livewire::test(HourlyStrip::class)
+            ->assertSeeHtml('tabindex="0" aria-label="Hourly forecast, scrolls sideways"')
+            ->assertSeeHtml('%<span class="sr-only"> chance of rain</span>');
+    }
+
     public function test_it_switches_when_another_place_is_chosen(): void
     {
         $this->provider->shouldReceive('forecast')->with(51.50853, -0.12574)->once()->andReturn($this->fakeForecast());

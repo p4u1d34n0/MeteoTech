@@ -3,6 +3,7 @@
 namespace Tests\Feature\Livewire;
 
 use App\Livewire\LocationSearch;
+use App\Weather\Data\Location;
 use App\Weather\WeatherProvider;
 use App\Weather\WeatherUnavailable;
 use Livewire\Livewire;
@@ -40,7 +41,22 @@ class LocationSearchTest extends TestCase
         Livewire::test(LocationSearch::class)
             ->set('query', 'Lon')
             ->assertCount('results', 1)
-            ->assertSee('London, England, United Kingdom');
+            ->assertSee('London, England, United Kingdom')
+            ->assertSee('1 place found');
+    }
+
+    public function test_the_number_of_places_is_announced(): void
+    {
+        $this->app->instance(WeatherProvider::class, Mockery::mock(WeatherProvider::class, function ($provider) {
+            $provider->shouldReceive('search')->andReturn([
+                new Location('Paris', 'Île-de-France', 'France', 48.85341, 2.3488),
+                new Location('Paris', 'Texas', 'United States', 33.66094, -95.55551),
+            ]);
+        }));
+
+        Livewire::test(LocationSearch::class)
+            ->set('query', 'Paris')
+            ->assertSee('2 places found');
     }
 
     public function test_choosing_a_place_puts_it_in_the_url_and_tells_the_page(): void

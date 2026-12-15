@@ -110,6 +110,25 @@ class CurrentConditionsTest extends TestCase
             ->assertDontSee('<svg', escape: false);
     }
 
+    public function test_icons_carry_their_condition_for_screen_readers_and_as_a_tooltip(): void
+    {
+        $this->blade('<x-weather-icon :condition="$condition" />', ['condition' => Condition::Rain])
+            ->assertSee('role="img"', escape: false)
+            ->assertSee('aria-label="Rain"', escape: false)
+            ->assertSee('<title>Rain</title>', escape: false);
+        $this->blade('<x-weather-icon :condition="$condition" />', ['condition' => Condition::Unknown])
+            ->assertSee('<span class="sr-only">Unknown conditions</span>', escape: false);
+    }
+
+    public function test_the_background_icon_is_decorative(): void
+    {
+        $this->expectForecastFor(51.50853, -0.12574);
+
+        Livewire::test(CurrentConditions::class)
+            ->assertSeeHtml('aria-hidden="true"')
+            ->assertDontSeeHtml('<title>');
+    }
+
     public function test_it_refreshes_at_the_configured_interval(): void
     {
         config(['weather.poll_seconds' => 45]);
