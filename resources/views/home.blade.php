@@ -14,4 +14,6 @@
         <livewire:current-conditions />
         <livewire:hourly-strip />
     </div>
+
+    <livewire:daily-list />
 </x-layouts.app>
