@@ -72,6 +72,7 @@ Everything is set in `.env`. The defaults work as they are.
 | `WEATHER_SEARCH_RESULTS` | `5` | How many places a search returns |
 | `WEATHER_FORECAST_DAYS` | `10` | Days in the forecast (Open-Meteo allows up to 16) |
 | `WEATHER_FORECAST_HOURS` | `12` | Hours in the hourly strip |
+| `WEATHER_SEARCHES_PER_MINUTE` | `10` | Searches one visitor (by IP) may send to the weather service each minute. Searches answered from the cache don't count. |
 | `WEATHER_CACHE_SECONDS` | `300` | How long a forecast stays fresh before it is refreshed in the background |
 | `OPEN_METEO_SEARCH_URL` | Open-Meteo geocoding API | Location search endpoint |
 | `OPEN_METEO_FORECAST_URL` | Open-Meteo forecast API | Forecast endpoint |

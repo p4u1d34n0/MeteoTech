@@ -3,7 +3,9 @@
 namespace App\Providers;
 
 use App\Weather\CachedWeatherProvider;
+use App\Weather\RateLimitedWeatherProvider;
 use App\Weather\WeatherProvider;
+use Illuminate\Cache\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
 
@@ -13,6 +15,7 @@ class AppServiceProvider extends ServiceProvider
         'WEATHER_SEARCH_RESULTS' => 'weather.search_results',
         'WEATHER_FORECAST_DAYS' => 'weather.forecast_days',
         'WEATHER_FORECAST_HOURS' => 'weather.forecast_hours',
+        'WEATHER_SEARCHES_PER_MINUTE' => 'weather.searches_per_minute',
     ];
 
     public function register(): void
@@ -21,7 +24,12 @@ class AppServiceProvider extends ServiceProvider
             $this->ensureSettingsArePositive();
 
             return new CachedWeatherProvider(
-                provider: $app->make($this->providerClass()),
+                provider: new RateLimitedWeatherProvider(
+                    provider: $app->make($this->providerClass()),
+                    limiter: $app->make(RateLimiter::class),
+                    visitor: $app->make('request')->ip() ?? 'unknown',
+                    searchesPerMinute: config('weather.searches_per_minute'),
+                ),
                 cache: $app->make('cache.store'),
                 seconds: config('weather.cache_seconds'),
             );

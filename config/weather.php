@@ -23,6 +23,8 @@ return [
 
     'forecast_hours' => (int) env('WEATHER_FORECAST_HOURS', 12),
 
+    'searches_per_minute' => (int) env('WEATHER_SEARCHES_PER_MINUTE', 10),
+
     'cache_seconds' => (int) env('WEATHER_CACHE_SECONDS', 300),
 
     'poll_seconds' => (int) env('WEATHER_POLL_SECONDS', 60),

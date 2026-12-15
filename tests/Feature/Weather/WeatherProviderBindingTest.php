@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Weather;
 
+use App\Weather\TooManySearches;
 use App\Weather\WeatherProvider;
 use Illuminate\Support\Facades\Http;
 use InvalidArgumentException;
@@ -14,7 +15,10 @@ class WeatherProviderBindingTest extends TestCase
     {
         parent::setUp();
 
-        Http::fake(['api.open-meteo.com/*' => Http::response($this->fixture('open-meteo/forecast-london'))]);
+        Http::fake([
+            'api.open-meteo.com/*' => Http::response($this->fixture('open-meteo/forecast-london')),
+            'geocoding-api.open-meteo.com/*' => Http::response($this->fixture('open-meteo/search-london')),
+        ]);
     }
 
     public function test_app_uses_cached_open_meteo_by_default(): void
@@ -37,6 +41,31 @@ class WeatherProviderBindingTest extends TestCase
         $weather->forecast(51.5, -0.12);
 
         Http::assertSentCount(2);
+    }
+
+    public function test_repeated_searches_answered_by_the_cache_are_never_limited(): void
+    {
+        $weather = $this->app->make(WeatherProvider::class);
+
+        foreach (range(1, 11) as $search) {
+            $weather->search('London');
+        }
+
+        Http::assertSentCount(1);
+    }
+
+    public function test_searches_that_reach_open_meteo_are_limited_per_minute(): void
+    {
+        config(['weather.searches_per_minute' => 10]);
+        $weather = $this->app->make(WeatherProvider::class);
+
+        foreach (range(1, 10) as $search) {
+            $weather->search("London {$search}");
+        }
+
+        $this->expectException(TooManySearches::class);
+
+        $weather->search('London 11');
     }
 
     public function test_fake_provider_can_be_chosen_and_makes_no_http_calls(): void
@@ -66,6 +95,7 @@ class WeatherProviderBindingTest extends TestCase
             ['weather.search_results', 'WEATHER_SEARCH_RESULTS'],
             ['weather.forecast_days', 'WEATHER_FORECAST_DAYS'],
             ['weather.forecast_hours', 'WEATHER_FORECAST_HOURS'],
+            ['weather.searches_per_minute', 'WEATHER_SEARCHES_PER_MINUTE'],
         ];
     }
 
