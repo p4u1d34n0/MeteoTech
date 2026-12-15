@@ -10,9 +10,12 @@
         <livewire:location-search />
     </header>
 
-    <div class="flex min-w-0 flex-col gap-6">
-        <livewire:current-conditions />
-        <livewire:hourly-strip />
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div class="flex min-w-0 flex-col gap-6">
+            <livewire:current-conditions />
+            <livewire:hourly-strip />
+        </div>
+        <livewire:weather-details />
     </div>
 
     <livewire:daily-list />
